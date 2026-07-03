@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab Eksperimen · Konsep 9.5 — Fermentasi & Respirasi Anaerob</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root{
+    --cream:#f7f1e6; --cream-2:#efe6d4; --paper:#fbf6ec;
+    --coffee-dark:#4a3326; --coffee:#7a5236; --coffee-soft:#a9805c;
+    --latte:#d8b48a; --sage:#8a9a6e; --rose:#c97b63; --ink:#3c2f24;
+    --line:#d8c9ad; --highlight:#f4d35e; --shadow:rgba(74,51,38,.18);
+    --bad:#c2543f; --good:#5f7a4a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:'Patrick Hand',cursive; color:var(--ink);
+    background:
+      radial-gradient(circle at 10% 10%, rgba(169,128,92,.08), transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(138,154,110,.08), transparent 40%),
+      var(--cream);
+    font-size:18px; line-height:1.6; overflow-x:hidden;
+  }
+  h1,h2,h3,.font-display{font-family:'Fraunces',serif;}
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:1;
+    background-image:repeating-linear-gradient(0deg, rgba(74,51,38,.025) 0px, rgba(74,51,38,.025) 1px, transparent 1px, transparent 38px);
+  }
+
+  .wrap{max-width:920px; margin:0 auto; padding:26px 20px 90px; position:relative; z-index:2;}
+
+  /* ===== HEADER / HUD ===== */
+  header.lab-head{text-align:center; padding:20px 10px 14px;}
+  .badge-row{display:flex; justify-content:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;}
+  .badge{font-family:'JetBrains Mono',monospace; font-size:11.5px; background:var(--coffee-dark); color:var(--cream);
+    padding:5px 12px; border-radius:30px; letter-spacing:1px; transform:rotate(-1.2deg); box-shadow:2px 3px 0 var(--shadow);}
+  .badge.alt{background:var(--rose); transform:rotate(1.5deg);}
+  h1.title{font-size:clamp(26px,4.6vw,40px); font-weight:700; color:var(--coffee-dark); margin:6px 0 6px;}
+  .subtitle{font-family:'Caveat',cursive; font-size:22px; color:var(--rose);}
+
+  .hud{
+    display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin:18px 0 8px; position:sticky; top:10px; z-index:50;
+  }
+  .hud-chip{
+    background:var(--paper); border:1.5px solid var(--line); border-radius:30px;
+    padding:8px 16px; box-shadow:3px 4px 0 var(--shadow); font-family:'JetBrains Mono',monospace; font-size:13px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .hud-chip b{color:var(--coffee-dark); font-size:15px;}
+  #progressTrack{
+    height:8px; width:100%; max-width:560px; margin:6px auto 0; background:var(--cream-2);
+    border-radius:8px; overflow:hidden; border:1px solid var(--line);
+  }
+  #progressFill{height:100%; width:0%; background:linear-gradient(90deg,var(--latte),var(--highlight)); transition:width .5s ease;}
+
+  /* ===== STATION CARD ===== */
+  .station{
+    background:var(--paper); border:1px solid var(--line); border-radius:16px;
+    padding:26px 26px 24px; margin:30px 0; box-shadow:0 10px 24px -14px var(--shadow);
+    position:relative; display:none;
+  }
+  .station.active{display:block; animation:fadeUp .5s ease;}
+  @keyframes fadeUp{ from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);} }
+  .station-tag{
+    display:inline-flex; align-items:center; gap:8px; background:var(--coffee); color:var(--cream);
+    font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:1px; padding:5px 12px; border-radius:8px 8px 0 0;
+    position:relative; top:-26px; left:-26px; margin-bottom:-14px;
+  }
+  h2.h-station{color:var(--coffee-dark); font-size:25px; font-weight:600; margin:6px 0 10px;
+    border-bottom:3px solid var(--highlight); display:inline-block; padding-bottom:3px;}
+  .intro-text{font-size:16.5px; margin-bottom:16px;}
+  .en{color:var(--coffee-soft); font-style:italic;}
+  .term{color:var(--rose); font-weight:600;}
+  mark{background:linear-gradient(120deg,var(--highlight) 0,var(--highlight) 100%); background-repeat:no-repeat; background-size:100% 45%; background-position:0 88%; padding:0 2px;}
+
+  /* feedback box */
+  .feedback{
+    margin-top:14px; padding:13px 16px; border-radius:10px; font-size:15.5px;
+    border-left:5px solid var(--good); background:#f1f6e9; display:none;
+  }
+  .feedback.show{display:block; animation:fadeUp .35s ease;}
+  .feedback.wrong{border-left-color:var(--bad); background:#fbeeec;}
+
+  .next-btn{
+    font-family:'Patrick Hand',cursive; font-size:16.5px; background:var(--coffee-dark); color:var(--cream);
+    border:none; padding:10px 22px; border-radius:30px; cursor:pointer; box-shadow:2px 3px 0 var(--shadow);
+    margin-top:18px; display:none; transition:transform .15s ease;
+  }
+  .next-btn.show{display:inline-block;}
+  .next-btn:hover{transform:translateY(-2px);}
+
+  /* ===== STATION 1: drag/choose pathway ===== */
+  .scenario-card{
+    background:var(--cream-2); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:14px;
+  }
+  .opt-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:14px 0;}
+  .opt-btn{
+    font-family:'Patrick Hand',cursive; font-size:16px; background:#fff; border:2px solid var(--line);
+    border-radius:12px; padding:14px; cursor:pointer; text-align:left; box-shadow:3px 4px 0 var(--shadow);
+    transition:transform .15s ease, border-color .15s ease;
+  }
+  .opt-btn:hover{transform:translateY(-3px); border-color:var(--coffee-soft);}
+  .opt-btn.correct{border-color:var(--good); background:#eef6e3;}
+  .opt-btn.incorrect{border-color:var(--bad); background:#fbeeec;}
+  .opt-btn:disabled{cursor:default;}
+
+  /* ===== STATION 2: yeast tube sim ===== */
+  .lab-bench{display:flex; gap:30px; flex-wrap:wrap; align-items:center; justify-content:center; margin:18px 0;}
+  .controls{flex:1; min-width:240px;}
+  .ctrl-row{margin-bottom:16px;}
+  .ctrl-row label{display:block; font-weight:600; color:var(--coffee-dark); margin-bottom:6px;}
+  .toggle-wrap{display:flex; gap:10px;}
+  .toggle-btn{
+    flex:1; padding:10px; border-radius:10px; border:2px solid var(--line); background:#fff; cursor:pointer;
+    font-family:'Patrick Hand',cursive; font-size:15.5px; transition:.2s;
+  }
+  .toggle-btn.active{background:var(--coffee-dark); color:#fff; border-color:var(--coffee-dark);}
+  input[type=range]{width:100%; accent-color:var(--rose);}
+  .readout{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--coffee-soft);}
+
+  .tube-area{display:flex; flex-direction:column; align-items:center;}
+  svg#tubeSvg{width:200px; height:300px;}
+  .bubble{fill:#fff; opacity:.85;}
+  .balloon{transition:transform 1s ease;}
+
+  .result-panel{
+    margin-top:16px; background:var(--cream-2); border-radius:10px; padding:12px 16px; font-size:15px;
+  }
+
+  /* ===== STATION 3: NAD+ matching ===== */
+  .match-grid{display:grid; grid-template-columns:1fr 1fr; gap:24px; margin:16px 0;}
+  .match-col h4{font-family:'Fraunces',serif; color:var(--coffee-dark); margin-bottom:10px; font-size:17px;}
+  .match-item{
+    background:#fff; border:2px solid var(--line); border-radius:10px; padding:10px 14px; margin-bottom:10px;
+    cursor:pointer; transition:.2s; font-size:15px;
+  }
+  .match-item.selected{border-color:var(--rose); background:#fdf1ec;}
+  .match-item.matched-correct{border-color:var(--good); background:#eef6e3; cursor:default;}
+  .match-item.matched-wrong{border-color:var(--bad); background:#fbeeec;}
+  @media(max-width:560px){.match-grid{grid-template-columns:1fr;}}
+
+  /* ===== STATION 4: muscle scenario slider ===== */
+  .muscle-vis{display:flex; gap:20px; justify-content:center; flex-wrap:wrap; margin:16px 0;}
+  .fiber{
+    width:140px; padding:16px; border-radius:14px; text-align:center; border:2px solid var(--line);
+    background:#fff; box-shadow:3px 4px 0 var(--shadow);
+  }
+  .fiber.red{border-color:#c2543f;}
+  .fiber.white{border-color:#c9b48a;}
+  .fiber .icon{font-size:34px;}
+
+  /* ===== STATION 5: ATP yield calc ===== */
+  .calc-row{display:flex; align-items:center; gap:10px; margin:10px 0; flex-wrap:wrap;}
+  .calc-row input[type=number]{
+    width:90px; padding:8px; border-radius:8px; border:2px solid var(--line); font-family:'JetBrains Mono',monospace; font-size:15px;
+  }
+  .calc-feedback{font-family:'JetBrains Mono',monospace; font-size:13px;}
+
+  /* ===== FINAL SCORE SCREEN ===== */
+  #finalScreen{display:none; text-align:center;}
+  #finalScreen.active{display:block; animation:fadeUp .6s ease;}
+  .badge-result{
+    font-family:'Caveat',cursive; font-weight:700; font-size:34px; color:var(--coffee-dark); margin:14px 0 4px;
+  }
+  .score-circle{
+    width:150px; height:150px; border-radius:50%; margin:20px auto;
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    background:conic-gradient(var(--rose) calc(var(--pct,0)*1%), var(--cream-2) 0);
+    box-shadow:0 8px 20px -10px var(--shadow);
+  }
+  .score-circle .inner{
+    width:118px; height:118px; border-radius:50%; background:var(--paper); display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+  }
+  .score-circle .num{font-family:'Fraunces',serif; font-size:30px; color:var(--coffee-dark); font-weight:700;}
+
+  #shimmerOverlay{
+    position:fixed; inset:0; z-index:9998; pointer-events:none; opacity:0;
+    background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,.9) 48%, rgba(255,228,150,.95) 50%, rgba(255,255,255,.9) 52%, transparent 70%);
+    background-size:300% 300%; background-position:200% 0%;
+  }
+  #shimmerOverlay.run{animation:shimmerSweep 1.3s ease-out forwards; opacity:1;}
+  @keyframes shimmerSweep{0%{background-position:200% 0%; opacity:0;}10%{opacity:1;}100%{background-position:-100% 0%; opacity:0;}}
+  .confetti{position:fixed; top:-20px; z-index:9997; font-size:20px; animation:fall linear forwards; pointer-events:none;}
+  @keyframes fall{to{transform:translateY(110vh) rotate(360deg); opacity:.2;}}
+
+  .actions{display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:30px;}
+  .act-btn{
+    font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.5px; text-decoration:none;
+    padding:11px 20px; border-radius:10px; border:2px solid var(--coffee-dark); color:var(--coffee-dark);
+    background:var(--cream); box-shadow:3px 4px 0 var(--shadow); transition:all .2s ease; display:inline-flex; align-items:center; gap:6px;
+  }
+  .act-btn:hover{background:var(--coffee-dark); color:var(--cream); transform:translateY(-2px);}
+  .act-btn.rest{border-color:var(--sage);} .act-btn.rest:hover{background:var(--sage); border-color:var(--sage);}
+  .act-btn.again{border-color:var(--coffee-soft);} .act-btn.again:hover{background:var(--coffee-soft); border-color:var(--coffee-soft);}
+  .act-btn.next{border-color:var(--rose);} .act-btn.next:hover{background:var(--rose); border-color:var(--rose);}
+  .act-btn.exp{border-color:var(--coffee-dark); background:var(--highlight);} .act-btn.exp:hover{background:var(--coffee-dark); color:var(--cream);}
+
+  footer.foot-note{text-align:center; margin-top:30px; font-family:'Caveat',cursive; font-size:19px; color:var(--coffee-soft);}
+
+  .coffee-note{
+    background:#fff8e8; border:1.5px dashed var(--coffee-soft); border-radius:10px; padding:13px 17px; margin:16px 0;
+    position:relative; box-shadow:3px 4px 0 var(--shadow); transform:rotate(-.5deg); font-size:15.5px;
+  }
+  .coffee-note::before{content:"☕"; position:absolute; top:-15px; left:14px; background:var(--paper); padding:0 6px; font-size:18px;}
+</style>
+</head>
+<body>
+
+<div id="shimmerOverlay"></div>
+
+<div class="wrap">
+  <header class="lab-head">
+    <div class="badge-row">
+      <span class="badge">LAB VIRTUAL · BIOLOGI SEL</span>
+      <span class="badge alt">PRAKTIKUM KONSEP 9.5</span>
+    </div>
+    <h1 class="title">🧪 Lab Eksperimen: Fermentasi &amp; Respirasi Anaerob</h1>
+    <div class="subtitle">skip ajalah, jujur yang ini jelek</div>
+  </header>
+
+  <div class="hud">
+    <div class="hud-chip">🧭 Stasiun: <b id="hudStation">1</b> / 5</div>
+    <div class="hud-chip">⭐ Skor: <b id="hudScore">0</b></div>
+    <div class="hud-chip">🔋 ATP terkumpul: <b id="hudATP">0</b></div>
+  </div>
+  <div id="progressTrack"><div id="progressFill"></div></div>
+
+  <!-- =========================================================
+       STATION 1 — PREDIKSI JALUR METABOLISME
+  ========================================================== -->
+  <section class="station active" id="st1">
+    <span class="station-tag">STASIUN 1 · DIAGNOSA SEL</span>
+    <h2 class="h-station">Prediksi Jalur Piruvat</h2>
+    <p class="intro-text">Kamu adalah peneliti yang baru menerima sampel sel. Berdasarkan kondisi lingkungannya, tebak <span class="term">jalur metabolisme</span> apa yang akan dipakai sel itu untuk memproses piruvat. Ingat peta dari catatanmu: <mark>tanpa O₂ → fermentasi</mark>, <mark>ada O₂ → respirasi aerob (asetil KoA → siklus asam sitrat)</mark>.</p>
+
+    <div class="scenario-card" id="scenarioCard">
+      <b>Sampel A:</b> Sel ragi (yeast) ditaruh dalam toples tertutup rapat tanpa udara, dikelilingi larutan gula.
+    </div>
+
+    <div class="opt-grid" id="opt1">
+      <button class="opt-btn" data-correct="false" onclick="answerStation1(this,false)">A. Respirasi aerob — piruvat → asetil KoA → siklus asam sitrat</button>
+      <button class="opt-btn" data-correct="true" onclick="answerStation1(this,true)">B. Fermentasi alkohol — piruvat → asetaldehida → etanol + CO₂</button>
+      <button class="opt-btn" data-correct="false" onclick="answerStation1(this,false)">C. Respirasi anaerob dengan akseptor SO₄²⁻</button>
+    </div>
+
+    <div class="feedback" id="fb1"></div>
+    <button class="next-btn" id="next1" onclick="goStation(2)">Lanjut ke Stasiun 2 →</button>
+  </section>
+
+  <!-- =========================================================
+       STATION 2 — SIMULASI TABUNG RAGI
+  ========================================================== -->
+  <section class="station" id="st2">
+    <span class="station-tag">STASIUN 2 · SIMULASI TABUNG</span>
+    <h2 class="h-station">Eksperimen Tabung Ragi + Gula</h2>
+    <p class="intro-text">Atur kondisi tabung reaksi di bawah ini. Perhatikan bagaimana <span class="term">balon</span> di atas tabung bereaksi — itu menampung gas CO₂ hasil <span class="term">fermentasi alkohol</span> oleh ragi. <span class="en">Toggle oxygen and watch what happens to ATP yield and CO₂ production.</span></p>
+
+    <div class="lab-bench">
+      <div class="controls">
+        <div class="ctrl-row">
+          <label>Kondisi Oksigen</label>
+          <div class="toggle-wrap">
+            <button class="toggle-btn active" id="o2on" onclick="setO2(true)">☀️ Ada O₂</button>
+            <button class="toggle-btn" id="o2off" onclick="setO2(false)">🌙 Tanpa O₂</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <label>Jumlah Gula (Glukosa): <span id="sugarVal">5</span> g</label>
+          <input type="range" id="sugarSlider" min="1" max="10" value="5" oninput="updateSim()">
+        </div>
+        <div class="result-panel" id="simResult"></div>
+      </div>
+
+      <div class="tube-area">
+        <svg id="tubeSvg" viewBox="0 0 200 300">
+          <ellipse id="balloon" class="balloon" cx="100" cy="60" rx="34" ry="40" fill="#e3a6a6" opacity="0.85" transform="scale(0.4)" style="transform-origin:100px 100px;"/>
+          <rect x="20" y="100" width="20" height="3" fill="#7a5236" rx="2"/>
+          <path d="M70 100 L70 250 Q70 270 90 270 L110 270 Q130 270 130 250 L130 100 Z" fill="#fdf8ee" stroke="#7a5236" stroke-width="3"/>
+          <rect id="liquid" x="73" y="190" width="54" height="77" fill="#d8b48a" opacity="0.7"/>
+          <g id="bubbles"></g>
+          <text x="100" y="290" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#7a5236">Ragi + Gula + Air</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="coffee-note">
+      <b>Yang harus kamu amati:</b> saat O₂ <i>tidak ada</i>, ragi terpaksa berfermentasi → gelembung CO₂ muncul terus & balon mengembang, tapi ATP yang dihasilkan sedikit (2 ATP/glukosa). Saat O₂ <i>ada</i>, ragi lebih banyak melakukan respirasi aerob → ATP jauh lebih banyak (hingga 32/glukosa), gelembung CO₂ relatif lebih sedikit per ATP yang dihasilkan.
+    </div>
+
+    <button class="next-btn show" onclick="goStation(3)">Lanjut ke Stasiun 3 →</button>
+  </section>
+
+  <!-- =========================================================
+       STATION 3 — MATCHING NAD+/AKSEPTOR
+  ========================================================== -->
+  <section class="station" id="st3">
+    <span class="station-tag">STASIUN 3 · PASANGKAN KONSEP</span>
+    <h2 class="h-station">Cocokkan Jalur dengan Akseptor Elektron Terakhirnya</h2>
+    <p class="intro-text">Klik satu item di kolom kiri, lalu klik pasangannya di kolom kanan. <span class="en">Match each pathway with its final electron acceptor for NADH.</span></p>
+
+    <div class="match-grid">
+      <div class="match-col">
+        <h4>Jalur</h4>
+        <div class="match-item" data-key="laktat" onclick="selectMatch(this,'left')">Fermentasi Asam Laktat</div>
+        <div class="match-item" data-key="alkohol" onclick="selectMatch(this,'left')">Fermentasi Alkohol</div>
+        <div class="match-item" data-key="aerob" onclick="selectMatch(this,'left')">Respirasi Aerob</div>
+        <div class="match-item" data-key="anaerob" onclick="selectMatch(this,'left')">Respirasi Anaerob (bakteri sulfat)</div>
+      </div>
+      <div class="match-col">
+        <h4>Akseptor Elektron Terakhir</h4>
+        <div class="match-item" data-key="aerob" onclick="selectMatch(this,'right')">O₂</div>
+        <div class="match-item" data-key="anaerob" onclick="selectMatch(this,'right')">SO₄²⁻ (ion sulfat)</div>
+        <div class="match-item" data-key="laktat" onclick="selectMatch(this,'right')">Piruvat</div>
+        <div class="match-item" data-key="alkohol" onclick="selectMatch(this,'right')">Asetaldehida</div>
+      </div>
+    </div>
+
+    <div class="feedback" id="fb3"></div>
+    <button class="next-btn" id="next3" onclick="goStation(4)">Lanjut ke Stasiun 4 →</button>
+  </section>
+
+  <!-- =========================================================
+       STATION 4 — STUDI KASUS OTOT
+  ========================================================== -->
+  <section class="station" id="st4">
+    <span class="station-tag">STASIUN 4 · STUDI KASUS</span>
+    <h2 class="h-station">Misteri Laktat pada Otot Manusia</h2>
+    <p class="intro-text">Seorang pelari sedang sprint sekencang mungkin. Dua jenis serat ototnya bereaksi berbeda. <span class="en">Pick which fiber type matches each description.</span></p>
+
+    <div class="muscle-vis">
+      <div class="fiber red"><div class="icon">🔴</div><b>Otot Merah</b></div>
+      <div class="fiber white"><div class="icon">⚪</div><b>Otot Putih</b></div>
+    </div>
+
+    <div class="scenario-card">
+      <b>Pernyataan:</b> "Serat otot ini memproduksi banyak laktat dari piruvat hasil glikolisis — bahkan ketika oksigen tersedia — demi ATP cepat meski boros energi."
+    </div>
+    <div class="opt-grid" id="opt4">
+      <button class="opt-btn" data-correct="false" onclick="answerStation4(this,false)">Otot Merah (mengoksidasi glukosa sempurna jadi CO₂)</button>
+      <button class="opt-btn" data-correct="true" onclick="answerStation4(this,true)">Otot Putih (produksi laktat cepat, kurang efisien)</button>
+    </div>
+    <div class="feedback" id="fb4"></div>
+
+    <div class="coffee-note" id="mythBox" style="display:none;">
+      <b>Bonus fakta:</b> dulu dikira laktat penyebab pegal & lelah otot. Padahal riset menunjukkan laktat justru <i>membantu performa</i> selama olahraga — pegal keesokan harinya lebih disebabkan trauma mikro di serat otot, bukan laktat!
+    </div>
+
+    <button class="next-btn" id="next4" onclick="goStation(5)">Lanjut ke Stasiun 5 →</button>
+  </section>
+
+  <!-- =========================================================
+       STATION 5 — HITUNG HASIL ATP
+  ========================================================== -->
+  <section class="station" id="st5">
+    <span class="station-tag">STASIUN 5 · TANTANGAN AKHIR</span>
+    <h2 class="h-station">Hitung & Bandingkan Hasil ATP</h2>
+    <p class="intro-text">Seorang sel ragi fakultatif anaerob biasanya menghasilkan ATP lewat respirasi aerob dengan laju tertentu. Saat dipindah ke kondisi anaerob (fermentasi), berapa banyak glukosa ekstra yang harus dikonsumsinya untuk menghasilkan jumlah ATP yang <b>sama</b>?</p>
+
+    <div class="scenario-card">
+      <b>Data:</b> Respirasi aerob ≈ 32 ATP / molekul glukosa. Fermentasi ≈ 2 ATP / molekul glukosa.<br>
+      Jika sel butuh <b>64 ATP</b>, berapa molekul glukosa yang dikonsumsi pada masing-masing kondisi?
+    </div>
+
+    <div class="calc-row">
+      <label>Glukosa dibutuhkan (Aerob) =</label>
+      <input type="number" id="calcAerob" placeholder="?">
+      <span>molekul</span>
+    </div>
+    <div class="calc-row">
+      <label>Glukosa dibutuhkan (Fermentasi) =</label>
+      <input type="number" id="calcFerm" placeholder="?">
+      <span>molekul</span>
+    </div>
+    <button class="next-btn show" onclick="checkCalc()">Cek Jawabanku</button>
+    <div class="feedback" id="fb5"></div>
+    <button class="next-btn" id="next5" onclick="showFinal()">Lihat Hasil Akhir →</button>
+  </section>
+
+  <!-- =========================================================
+       FINAL SCREEN
+  ========================================================== -->
+  <section id="finalScreen">
+    <div class="station active" style="display:block;">
+      <span class="station-tag">🏁 SELESAI</span>
+      <h2 class="h-station">Laporan Praktikum Selesai!</h2>
+      <div class="score-circle" id="scoreCircle">
+        <div class="inner">
+          <div class="num" id="finalScoreNum">0%</div>
+        </div>
+      </div>
+      <div class="badge-result" id="badgeResult">Calon Ahli Fermentasi</div>
+      <p id="finalMsg" class="intro-text" style="text-align:center;"></p>
+      <div style="text-align:center; margin-top:10px;">
+        <button id="pahamBtn2" onclick="celebrate()" style="font-family:'Caveat',cursive; font-weight:700; font-size:24px; background:linear-gradient(135deg,var(--rose),var(--coffee-dark)); color:#fff; border:none; padding:13px 34px; border-radius:50px; cursor:pointer; box-shadow:0 8px 0 var(--shadow);">✨ Aku Paham Semuanya! ✨</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <a class="act-btn rest" href="#" target="https://open.spotify.com/track/03fkIoNyruY4N2Pa5CqTvv?si=26023da676ff44b1" rel="noopener">☕ Istirahat Sebentar</a>
+    <a class="act-btn again" href="#" onclick="location.reload(); return false;">🔄 Ulangi Lab</a>
+    <a class="act-btn next" href="#" target="_blank" rel="noopener">➡️ Lanjut Konsep Berikutnya</a>
+    <a class="act-btn exp" href="#" target="_blank" rel="noopener">📓 Kembali ke Catatan</a>
+  </div>
+
+  <footer class="foot-note">bosannnn</footer>
+</div>
+
+<script>
+let score = 0;
+let totalPoints = 0; // max possible
+let atp = 0;
+const stationCount = 5;
+
+function setHud(stationNum){
+  document.getElementById('hudStation').textContent = stationNum;
+  document.getElementById('hudScore').textContent = score;
+  document.getElementById('hudATP').textContent = atp;
+  document.getElementById('progressFill').style.width = ((stationNum-1)/stationCount*100)+'%';
+}
+setHud(1);
+
+function goStation(n){
+  document.querySelectorAll('.station').forEach(s=>s.classList.remove('active'));
+  document.getElementById('st'+n).classList.add('active');
+  setHud(n);
+  window.scrollTo({top: document.getElementById('st'+n).offsetTop - 90, behavior:'smooth'});
+}
+
+/* ---------- STATION 1 ---------- */
+function answerStation1(btn, correct){
+  document.querySelectorAll('#opt1 .opt-btn').forEach(b=>{
+    b.disabled = true;
+    if(b.dataset.correct === 'true') b.classList.add('correct');
+  });
+  if(correct) btn.classList.add('correct'); else btn.classList.add('incorrect');
+  const fb = document.getElementById('fb1');
+  fb.classList.add('show');
+  if(correct){
+    score += 20; atp += 2; totalPoints += 20;
+    fb.classList.remove('wrong');
+    fb.innerHTML = '<b>Tepat! ✅</b> Tanpa O₂, ragi tidak bisa menjalankan rantai transpor elektron. Glikolisis tetap menghasilkan 2 ATP, lalu piruvat direduksi jadi asetaldehida lalu etanol — meregenerasi NAD⁺ agar glikolisis bisa terus berjalan.';
+  } else {
+    totalPoints += 20;
+    fb.classList.add('wrong');
+    fb.innerHTML = '<b>Belum tepat ❌</b> Tanpa O₂, rantai transpor elektron tidak bisa beroperasi (tidak ada akseptor akhir untuk elektron). Maka sel ragi terpaksa berfermentasi alkohol: piruvat → asetaldehida (+CO₂) → etanol, demi meregenerasi NAD⁺.';
+  }
+  document.getElementById('next1').classList.add('show');
+}
+
+/* ---------- STATION 2: tube simulation ---------- */
+let o2state = true;
+function setO2(val){
+  o2state = val;
+  document.getElementById('o2on').classList.toggle('active', val);
+  document.getElementById('o2off').classList.toggle('active', !val);
+  updateSim();
+}
+function updateSim(){
+  const sugar = parseInt(document.getElementById('sugarSlider').value);
+  document.getElementById('sugarVal').textContent = sugar;
+  const atpPerGlucose = o2state ? 32 : 2;
+  const totalATP = sugar * atpPerGlucose;
+  const co2level = o2state ? sugar*0.4 : sugar*1.2;
+
+  // balloon scale based on CO2 (only meaningful under fermentation visually, but show proportional under both)
+  const scaleVal = 0.3 + Math.min(co2level/12, 1)*0.9;
+  document.getElementById('balloon').setAttribute('transform', `scale(${scaleVal})`);
+  document.getElementById('balloon').setAttribute('fill', o2state ? '#cfd9a8' : '#e3a6a6');
+
+  // bubbles
+  const bubblesGroup = document.getElementById('bubbles');
+  bubblesGroup.innerHTML = '';
+  const bubbleCount = o2state ? Math.round(sugar/2) : sugar;
+  for(let i=0;i<bubbleCount;i++){
+    const cx = 80 + Math.random()*40;
+    const cy = 190 + Math.random()*70;
+    const r = 2 + Math.random()*3;
+    bubblesGroup.innerHTML += `<circle class="bubble" cx="${cx}" cy="${cy}" r="${r}"/>`;
+  }
+
+  document.getElementById('simResult').innerHTML =
+    `<b>Kondisi:</b> ${o2state? 'Aerob ☀️ (respirasi)' : 'Anaerob 🌙 (fermentasi alkohol)'}<br>
+     <b>ATP per glukosa:</b> ${atpPerGlucose}<br>
+     <b>Total ATP diperkirakan:</b> ${totalATP} (dari ${sugar} molekul glukosa)<br>
+     <b>Gelembung CO₂:</b> ${o2state? 'sedikit, sebagian energi langsung dipakai mitokondrion' : 'banyak & terus-menerus, balon mengembang cepat'}<br>
+     <span class="readout">${o2state? 'NADH → rantai transpor elektron → O₂' : 'NADH → asetaldehida → etanol (regenerasi NAD⁺)'}</span>`;
+}
+setO2(true);
+
+/* ---------- STATION 3: matching ---------- */
+let leftSelected = null, rightSelected = null;
+let matchedPairs = 0;
+const totalPairs = 4;
+function selectMatch(el, side){
+  if(el.classList.contains('matched-correct')) return;
+  if(side === 'left'){
+    document.querySelectorAll('.match-col:first-child .match-item').forEach(i=>i.classList.remove('selected'));
+    el.classList.add('selected');
+    leftSelected = el;
+  } else {
+    document.querySelectorAll('.match-col:last-child .match-item').forEach(i=>i.classList.remove('selected'));
+    el.classList.add('selected');
+    rightSelected = el;
+  }
+  if(leftSelected && rightSelected){
+    const fb = document.getElementById('fb3');
+    if(leftSelected.dataset.key === rightSelected.dataset.key){
+      leftSelected.classList.remove('selected'); rightSelected.classList.remove('selected');
+      leftSelected.classList.add('matched-correct'); rightSelected.classList.add('matched-correct');
+      matchedPairs++; score += 10; totalPoints += 10;
+      fb.className = 'feedback show';
+      fb.innerHTML = '<b>Cocok! ✅</b> Pasangan benar.';
+      if(matchedPairs === totalPairs){
+        fb.innerHTML += '<br><b>Semua pasangan selesai!</b> Kamu sudah paham siapa akseptor elektron terakhir di tiap jalur.';
+        document.getElementById('next3').classList.add('show');
+      }
+    } else {
+      fb.className = 'feedback show wrong';
+      fb.innerHTML = '<b>Belum pas ❌</b> Coba ingat lagi: fermentasi memakai molekul organik sebagai akseptor (piruvat/asetaldehida), respirasi memakai rantai transpor elektron menuju O₂ atau molekul afinitas tinggi lain (mis. sulfat).';
+      leftSelected.classList.add('selected'); // keep highlight briefly
+      setTimeout(()=>{
+        leftSelected.classList.remove('selected');
+        rightSelected.classList.remove('selected');
+      }, 900);
+    }
+    leftSelected = null; rightSelected = null;
+  }
+}
+
+/* ---------- STATION 4 ---------- */
+function answerStation4(btn, correct){
+  document.querySelectorAll('#opt4 .opt-btn').forEach(b=>{
+    b.disabled = true;
+    if(b.dataset.correct === 'true') b.classList.add('correct');
+  });
+  if(correct) btn.classList.add('correct'); else btn.classList.add('incorrect');
+  const fb = document.getElementById('fb4');
+  fb.classList.add('show');
+  if(correct){
+    score += 20; totalPoints += 20;
+    fb.classList.remove('wrong');
+    fb.innerHTML = '<b>Benar! ✅</b> Otot putih memang menghasilkan laktat signifikan dari piruvat bahkan saat O₂ tersedia — ini bukan "fermentasi" murni karena bukan akibat kekurangan oksigen, melainkan karakteristik metabolik serat itu sendiri.';
+  } else {
+    totalPoints += 20;
+    fb.classList.add('wrong');
+    fb.innerHTML = '<b>Hampir! ❌</b> Otot merah justru lebih suka mengoksidasi glukosa sepenuhnya menjadi CO₂ (jalur aerob efisien). Yang memproduksi laktat cepat meski O₂ tersedia adalah otot putih.';
+  }
+  document.getElementById('mythBox').style.display = 'block';
+  document.getElementById('next4').classList.add('show');
+}
+
+/* ---------- STATION 5 ---------- */
+function checkCalc(){
+  const a = parseInt(document.getElementById('calcAerob').value);
+  const f = parseInt(document.getElementById('calcFerm').value);
+  const fb = document.getElementById('fb5');
+  fb.classList.add('show');
+  totalPoints += 30;
+  if(a === 2 && f === 32){
+    score += 30;
+    fb.classList.remove('wrong');
+    fb.innerHTML = '<b>Tepat sekali! ✅</b> 64 ÷ 32 = 2 molekul glukosa (aerob). 64 ÷ 2 = 32 molekul glukosa (fermentasi). Fermentasi butuh 16x lebih banyak glukosa untuk ATP yang sama — sesuai konsep "facultative anaerobe harus mengonsumsi gula jauh lebih cepat saat fermentasi".';
+  } else {
+    fb.classList.add('wrong');
+    fb.innerHTML = '<b>Coba cek lagi ❌</b> Jawaban yang benar: Aerob = 64÷32 = <b>2</b> molekul glukosa. Fermentasi = 64÷2 = <b>32</b> molekul glukosa. Artinya fermentasi butuh 16x lebih banyak glukosa untuk menghasilkan ATP yang sama!';
+  }
+  document.getElementById('next5').classList.add('show');
+}
+
+/* ---------- FINAL SCREEN ---------- */
+function showFinal(){
+  document.querySelectorAll('.station').forEach(s=>s.classList.remove('active'));
+  document.getElementById('finalScreen').classList.add('active');
+  setHud(stationCount+1);
+  document.getElementById('hudStation').textContent = '5/5 ✓';
+
+  const pct = totalPoints>0 ? Math.round((score/totalPoints)*100) : 0;
+  document.getElementById('scoreCircle').style.setProperty('--pct', pct);
+  document.getElementById('finalScoreNum').textContent = pct+'%';
+
+  let badge, msg;
+  if(pct >= 85){
+    badge = '🏆 Master Fermentor';
+    msg = 'Kamu benar-benar paham seluruh alur Konsep 9.5 — dari respirasi anaerob, dua jalur fermentasi, sampai matematika ATP-nya!';
+  } else if(pct >= 60){
+    badge = '🌱 Calon Ahli Biokimia';
+    msg = 'Sudah cukup paham! Coba lihat ulang bagian yang feedback-nya merah biar makin mantap.';
+  } else {
+    badge = '☕ Masih Tahap Menyeduh';
+    msg = 'Konsepnya belum sepenuhnya nempel — coba ulangi lab ini atau baca lagi catatan Konsep 9.5 ya!';
+  }
+  document.getElementById('badgeResult').textContent = badge;
+  document.getElementById('finalMsg').textContent = msg;
+  window.scrollTo({top: document.getElementById('finalScreen').offsetTop - 60, behavior:'smooth'});
+}
+
+function celebrate(){
+  const overlay = document.getElementById('shimmerOverlay');
+  overlay.classList.remove('run'); void overlay.offsetWidth; overlay.classList.add('run');
+  const emojis = ['✨','☕','🌟','🍃','💛','🧪'];
+  for(let i=0;i<26;i++){
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    c.style.left = Math.random()*100 + 'vw';
+    c.style.animationDuration = (2.2+Math.random()*1.8)+'s';
+    c.style.fontSize = (14+Math.random()*16)+'px';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),4200);
+  }
+}
+</script>
+</body>
+</html>
